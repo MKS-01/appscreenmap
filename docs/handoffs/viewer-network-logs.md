@@ -3,8 +3,8 @@
 From the crawler session, 2026-10-22. Branch `mitmproxy-network`. This is `docs/PLAN.md` §8.5 stage 5, and it is next
 for `apps/viewer/`. Delete this file once it ships: the plan entry and `docs/MAP_SCHEMA.md` stay the homes of these facts.
 
-**Design:** canvas "AppScreenMap redesign", artboard **Variant A · Network & Logs per screen**
-(https://claude.ai/artifact/4SFYfivAGfxggUnZyrvKKq#artboard-1b0bc4e14014). Variant B (run console + replay) is for later.
+**Design:** AppScreenMap page of the shared design canvas, artboard **Variant A · Network & Logs per screen**
+(https://claude.ai/artifact/ENzBErGoVTQU27N5y44DiN#page-appscreenmap). Variant B (run console + replay) is for later.
 Build it through the `web-ui` skill and the tokens in `packages/design-tokens/tokens.css`. The artboard's hexes
 are drawn from those tokens: use the tokens, never the hexes.
 

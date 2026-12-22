@@ -433,8 +433,8 @@ against builds you own or are authorised to test (`security-audit` skill).
 
 ### 8.5 2026-10-21: Network and logs with mitmproxy (in progress)
 
-**Status:** in progress (2026-10-22: stages 1–4 built, 3 verified on the Playground; the start/stop sessions endpoint for stage 5 is done; stage 5's viewer UI built 2026-10-22 in the crawler session at the user's request, from the handoff in `docs/handoffs/`). Branch `mitmproxy-network`. Viewer: **variant A** chosen. UI variants and this plan are also on the canvas "AppScreenMap redesign"
-(https://claude.ai/artifact/4SFYfivAGfxggUnZyrvKKq), row *Network & logs*.
+**Status:** in progress (2026-10-22: stages 1–4 built, 3 verified on the Playground; the start/stop sessions endpoint for stage 5 is done; stage 5's viewer UI built 2026-10-22 in the crawler session at the user's request, from the handoff in `docs/handoffs/`). Branch `mitmproxy-network`. Viewer: **variant A** chosen. UI variants and this plan are also on the AppScreenMap page of the shared design canvas
+(https://claude.ai/artifact/ENzBErGoVTQU27N5y44DiN#page-appscreenmap), row *Network & logs*.
 
 **Why.** The crawl reaches every screen, so it is also the best way to answer "what does this app talk to, and from
 where?" Today only the Frida hook sees traffic, and it needs a frida-server and a prepared target. A proxy needs no change

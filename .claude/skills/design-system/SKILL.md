@@ -19,8 +19,8 @@ verification), and `apps/viewer/DESIGN.md` is the viewer's component reference.
 | `#/design` (`apps/viewer/src/views/DesignSystem.tsx`) | Live reference rendered from the real CSS. |
 | `scripts/contrast.ts` (this skill) | Contrast check for every text and status token on every surface. |
 
-Mockups the system was designed from: the canvas "AppScreenMap redesign"
-(https://claude.ai/artifact/4SFYfivAGfxggUnZyrvKKq): Insights overview, an audit page, phone width, foundations, and the "Colour and type" board (every token as it is today and the proposed font-size migration).
+Mockups the system was designed from: the AppScreenMap page of the shared design canvas
+(https://claude.ai/artifact/ENzBErGoVTQU27N5y44DiN#page-appscreenmap): Insights overview, an audit page, phone width, foundations, and the "Colour and type" board (every token as it is today and the proposed font-size migration).
 
 ### Who uses the tokens
 
