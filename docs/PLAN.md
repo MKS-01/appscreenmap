@@ -823,9 +823,11 @@ Next features, first batch. Unchecked means not started; the open questions need
   Android emulators/devices and iOS simulators, assertions (`assertVisible`, `assertNotVisible`), env inputs
   (`-e KEY=…`), JUnit output for CI and Maestro Studio, and the flows stay usable without AppScreenMap (no lock-in).
   Our own `Replayer` stays for crawling and `verify`'s screen-identity checks, which need the map.
-  1. **Fix the export first.** Flows tap by resource id even when the id isn't unique on the screen: on Playground's
-     Profile all 9 rows are `profile_row`, so the flow to Feedback taps the first row (Account settings), not Help.
-     Use id + text when the id repeats (`tapOn: { id: "profile_row", text: "Help" }`), with a regression test.
+  1. ✅ **Fix the export first** (2026-12-22). Flows tapped by resource id even when the id wasn't unique on the
+     screen: Playground's 9 Profile rows are all `profile_row`, so the flow to Feedback opened Account settings, not
+     Help. A repeated id now also needs the row's text (`containsDescendants`, since the text sits in a child, not on
+     the row); a row nothing names is tapped at its recorded point,
+     after repeating the swipes the crawl made.
   2. **Flow → Maestro YAML.** Each flow (auto or yours) exports to `flows/flow-<slug>.yaml`: launch, reach the start
      screen, every step to the end, an `assertVisible` + `takeScreenshot` per screen, `${ENV}` inputs. Optional
      extra assertions per flow (text visible, element enabled) set in the viewer or `[[flows]]`.
