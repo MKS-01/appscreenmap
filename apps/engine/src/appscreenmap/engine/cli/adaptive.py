@@ -7,7 +7,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from appscreenmap.adaptive import android_facts, build_audit, ios_facts, write_audit
+from appscreenmap.adaptive import add_sizes, android_facts, build_audit, ios_facts, write_audit
 
 
 def cmd_adaptive(args) -> int:
@@ -24,6 +24,7 @@ def cmd_adaptive(args) -> int:
     facts = android_facts(args.apk) if args.apk else ios_facts(args.app)
     audit = build_audit(facts, args.today)
     if run:
+        audit = add_sizes(run, audit)  # keep what its device crawls showed
         write_audit(run, audit)
     if args.json:
         print(json.dumps(audit, indent=1))

@@ -6,6 +6,7 @@ from appscreenmap.drivers.device import (
     os_skin,
     parse_getprop,
     parse_probe,
+    rotated,
     rows,
     window_class,
 )
@@ -211,3 +212,10 @@ def test_old_runs_without_new_fields_still_describe():
     assert r["Device"] == "Google sdk_gphone16k_arm64" and r["Screen"] == "1080×2400 px, 420 dpi"
     assert "TalkBack" not in r and caveats(old) == []
     assert dict(rows({}))["Font scale"] == "1.0 (assumed)"
+
+
+def test_a_turned_display_swaps_its_size_and_window_class():
+    display = {"width": 1600, "height": 2560, "width_dp": 800, "height_dp": 1280, "window_class": "medium"}
+    info = rotated({"width": 1600, "height": 2560, "display": display})
+    assert (info["width"], info["height"]) == (2560, 1600)
+    assert info["display"]["width_dp"] == 1280 and info["display"]["window_class"] == "expanded"

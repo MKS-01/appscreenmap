@@ -10,12 +10,15 @@ import time
 from pathlib import Path
 
 from .base import DriverError, Snapshot
-from .device import PROBE, build_info, parse_getprop, parse_probe
+from .device import PROBE, build_info, parse_getprop, parse_probe, rotated
 from .dumpsys import TOTAL_FRAMES_RE, parse_am_start, parse_framestats, parse_gfx_summary
 
 _DUMP_PATH = "/sdcard/appscreenmap_dump.xml"
 _MARK = "__APPSCREENMAP__"
 _ACTIVITY_RE = re.compile(r"ActivityRecord\{\S+ u\d+ ([\w.]+)/([\w.$]+)")
+
+
+_ROTATION_KEYS = ("user_rotation", "accelerometer_rotation")
 
 
 class AdbDriver:
@@ -76,6 +79,36 @@ class AdbDriver:
             self._size = (int(w), int(h))
         return self._size
 
+    def unlock(self) -> None:
+        """Wake the screen and dismiss a lock screen with no credential: a cold-booted emulator starts on it."""
+        self.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+        time.sleep(1.5)
+
+    def display_size(self) -> tuple[int, int]:
+        """The default display as it is now: unlike `wm size`, this follows rotation."""
+        out = self.shell("dumpsys window displays")
+        if m := re.search(r"\bcur=(\d+)x(\d+)", out):
+            self._size = (int(m.group(1)), int(m.group(2)))
+        return self.screen_size()
+
+    def set_orientation(self, orientation: str) -> dict[str, str]:
+        """Rotate to "portrait" or "landscape" and lock it; returns the settings to give `restore_rotation`."""
+        before = {k: self.shell(f"settings get system {k}").strip() for k in _ROTATION_KEYS}
+        self.shell("settings put system accelerometer_rotation 0")
+        for turn in (0, 1):
+            self.shell(f"settings put system user_rotation {turn}")
+            time.sleep(1.5)
+            w, h = self.display_size()
+            if (w > h) == (orientation == "landscape"):
+                return before
+        self.restore_rotation(before)
+        raise DriverError(f"the display would not rotate to {orientation}")
+
+    def restore_rotation(self, before: dict[str, str]) -> None:
+        for k, v in before.items():
+            if v not in ("", "null"):
+                self.shell(f"settings put system {k} {v}")
+
     def info(self) -> dict:
         """Device facts for `run.device` (see `device.build_info`): two shell calls plus the AVD name."""
         props = parse_getprop(self.shell("getprop"))
@@ -87,6 +120,8 @@ class AdbDriver:
         info = build_info(self.serial, props, probe, avd)
         if info["width"] is None:  # wm failed inside the probe; screen_size raises with the reason
             info["width"], info["height"] = self.screen_size()
+        if self._size and self._size == (info["height"], info["width"]) != (info["width"], info["height"]):
+            info = rotated(info)
         return info
 
     def density(self) -> int | None:

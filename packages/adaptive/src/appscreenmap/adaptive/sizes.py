@@ -7,8 +7,11 @@ checks, through `matches`.
 
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
+
+from .audit import load_rules
 
 MEDIUM_DP = 600
 EXPANDED_DP = 840
@@ -76,8 +79,9 @@ def check(data: dict, run: Path | None = None) -> dict[tuple[str, str], dict]:
     conds = conditions(data)
     by_id = {s["id"]: s for s in data["screens"]}
     found: dict[tuple[str, str], dict] = {}
+    own = (data["run"].get("condition") or {}).get("id")  # a device run that isn't merged yet
     for s in data["screens"]:
-        c = conds.get(s.get("condition") or "")
+        c = conds.get(s.get("condition") or own or "")
         if s.get("kind") != "app" or not c or not s.get("width") or not c.get("width_dp"):
             continue
         cid, w, h = c["id"], s["width"], s.get("height") or 0
@@ -148,6 +152,12 @@ def _describe(c: dict) -> str:
     size = f"{c.get('width_dp')}×{c.get('height_dp')} dp, {c.get('window_class') or '?'}"
     where = " · ".join(x for x in (c.get("device"), c.get("posture")) if x)
     return f"{where} ({size})" if where else size
+
+
+def add_sizes(run: Path, audit: dict) -> dict:
+    """`with_sizes` for a run or canvas folder; the audit as it was when no crawl in it used a device profile."""
+    data = json.loads((Path(run) / "map.json").read_text())
+    return with_sizes(audit, data, load_rules(), Path(run)) if conditions(data) else audit
 
 
 def with_sizes(audit: dict, data: dict, cat: dict, run: Path | None = None) -> dict:

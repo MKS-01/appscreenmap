@@ -267,7 +267,7 @@ replay works on a canvas) rows are concatenated with a `scenario` id (any `scree
 `run.network` / `run.logs` summary moves to its scenario entry (`run.scenarios[].network`, `.logs`); a canvas has no
 run-level `network` or `logs`. Tool output (`audits/`, `build/`) is kept; on the same file, the later source wins.
 
-**Device conditions** (read by `merge`; no command writes `run.condition` yet). A run on a device profile has
+**Device conditions** (`crawl --device`). A run on a device profile other than the plain phone has
 `run.condition` (`id`, `profile`, `width_dp`, `height_dp`, `window_class`, `orientation`, `posture`). On a canvas it
 moves to the scenario (`run.scenarios[].condition` and `.device`) and to each of its screens (`screen.condition`, the
 id); `run.device` stays the device of the runs without a condition. `matches` pairs those screens with each
@@ -546,7 +546,8 @@ Written by `appscreenmap adaptive <run> --apk <apk>` (or `--app` for iOS) and by
 manifest (aapt2) or Info.plist. The rules are `packages/adaptive/…/rules.json`, each with `detect`: `static` (checked
 here: orientation locks, `nosensor`, `resizeableActivity="false"`, min/max aspect ratio, activities recreated on
 resize; iOS `UIRequiresFullScreen`, no scene manifest, iPhone only, portrait only, built with Xcode ≤ 26),
-`condition` (needs a crawl per device profile; reported as "size checks: not run" until then) or `manual` (in
+`condition` (needs `crawl --device`; merged into the canvas, its findings are
+`adaptive::<rule>::<condition>`; reported as "size checks: not run" until then) or `manual` (in
 `manual`, not tested). The Android 17 rules carry `due` (Play's API 37 date) while `targetSdk` < 37, become errors after
 it, and are `info` for games. Findings add `tier` and `official_id`.
 

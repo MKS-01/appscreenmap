@@ -10,6 +10,7 @@ from pathlib import Path
 
 from appscreenmap.a11y.checks import audit_run
 from appscreenmap.a11y.report import write_reports
+from appscreenmap.adaptive import add_sizes, write_audit
 from appscreenmap.core import activity
 from appscreenmap.core.merge import merge_runs
 from appscreenmap.core.runs import project_for, slug, update_index
@@ -26,6 +27,13 @@ def _carry_logs(sources: list[Path], out_dir: Path) -> None:
             parts.append(f"── {src.name} ──\n{log.read_text(errors='replace')}")
     if parts:
         (out_dir / activity.RUN_LOG).write_text("".join(parts))
+
+
+def _size_audit(canvas: Path) -> None:
+    """Redo the adaptive audit's size checks over every device crawl now on the canvas."""
+    path = canvas / "audits" / "adaptive.json"
+    if path.is_file():
+        write_audit(canvas, add_sizes(canvas, json.loads(path.read_text())))
 
 
 def cmd_merge(args) -> int:
@@ -59,6 +67,7 @@ def cmd_merge(args) -> int:
         print(f"merge failed: {e}", file=sys.stderr)
         return 2
     _carry_logs(sources, out_dir)
+    _size_audit(out_dir)
     export_run(out_dir)
     audit = audit_run(out_dir)
     write_reports(out_dir)

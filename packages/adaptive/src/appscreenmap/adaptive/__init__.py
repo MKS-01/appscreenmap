@@ -2,8 +2,10 @@
 
 from .audit import build_audit, load_rules, write_audit
 from .facts import android_facts, ios_facts, parse_manifest, parse_plist
+from .sizes import add_sizes
 
 __all__ = [
+    "add_sizes",
     "android_facts",
     "build_audit",
     "ios_facts",

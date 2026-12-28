@@ -153,6 +153,25 @@ def window_class(width_dp: int | None) -> str | None:
     return "compact" if width_dp < 600 else "medium" if width_dp < 840 else "expanded"
 
 
+def rotated(info: dict) -> dict:
+    """`run.device` for a display turned a quarter from its natural orientation (`wm size` doesn't follow)."""
+    disp = info.get("display") or {}
+    w_dp, h_dp = disp.get("height_dp"), disp.get("width_dp")
+    return {
+        **info,
+        "width": info["height"],
+        "height": info["width"],
+        "display": {
+            **disp,
+            "width": disp.get("height"),
+            "height": disp.get("width"),
+            "width_dp": w_dp,
+            "height_dp": h_dp,
+            "window_class": window_class(w_dp),
+        },
+    }
+
+
 def _display_name(dtype: str, props: dict, avd: str | None) -> str:
     manufacturer = _first(props, "ro.product.manufacturer") or ""
     model = _first(props, "ro.product.model") or "unknown"

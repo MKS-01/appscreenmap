@@ -13,6 +13,7 @@ from pathlib import Path
 
 from appscreenmap.a11y.checks import audit_run
 from appscreenmap.a11y.report import write_reports
+from appscreenmap.adaptive import add_sizes
 from appscreenmap.adaptive import android_facts as adaptive_android
 from appscreenmap.adaptive import build_audit as adaptive_audit
 from appscreenmap.adaptive import ios_facts as adaptive_ios
@@ -38,6 +39,7 @@ from appscreenmap.security.applogs import masker
 from appscreenmap.store import android_facts, build_audit, ios_facts
 from appscreenmap.store import write_audit as write_store_audit
 
+from . import devices
 from .serve import _web_dist
 
 
@@ -83,9 +85,9 @@ def cmd_doctor(args) -> int:
     print(f"AppScreenMap {__version__}")
     adb = shutil.which("adb")
     row(bool(adb), "adb", adb or "install Android platform-tools")
-    devices = AdbDriver.list_devices()
-    ready = [s for s, st in devices if st == "device"]
-    row(bool(ready), "device", ", ".join(f"{s} ({st})" for s, st in devices) or "none connected")
+    attached = AdbDriver.list_devices()
+    ready = [s for s, st in attached if st == "device"]
+    row(bool(ready), "device", ", ".join(f"{s} ({st})" for s, st in attached) or "none connected")
     for serial in ready:
         d = AdbDriver(serial)
         info = d.info()
@@ -100,6 +102,8 @@ def cmd_doctor(args) -> int:
         elif proxy:
             row(True, f"{serial} http proxy", proxy)
     _doctor_ios(row)
+    for name, avd, setup in devices.status():
+        row(True, f"device profile {name} (optional: crawl --device)", avd or f"not set up: {setup}")
     mitm = network.find_mitmdump()
     row(True, "mitmproxy (optional: crawl --network)", mitm or network.INSTALL)
     aapt2 = find_aapt2()
@@ -209,7 +213,7 @@ def _store_audit(run_dir: Path, args, d, package: str, ios: bool) -> dict | None
         write_store_audit(run_dir, audit)
         try:
             adaptive = adaptive_audit(adaptive_ios(build) if ios else adaptive_android(build))
-            write_adaptive_audit(run_dir, adaptive)
+            write_adaptive_audit(run_dir, add_sizes(run_dir, adaptive))
         except Exception as e:  # noqa: BLE001 (only here to keep the crawl alive; the audit is optional)
             print(f"  adaptive check skipped: {e}", file=sys.stderr)
         return audit
@@ -260,6 +264,20 @@ def _apply_locale(d, package: str, cfg: CrawlConfig, device: dict) -> dict:
 
 
 def cmd_crawl(args) -> int:
+    if args.orientation and not args.device:
+        print("--orientation goes with --device.", file=sys.stderr)
+        return 2
+    if args.device and (args.serial or args.app or args.platform == "ios"):
+        print(
+            "--device picks the Android emulator itself: drop --serial / --app / --platform ios.",
+            file=sys.stderr,
+        )
+        return 2
+    with ExitStack() as cleanup:  # shuts down the emulator a device profile booted, however the crawl ends
+        return _crawl(args, cleanup)
+
+
+def _crawl(args, cleanup: ExitStack) -> int:
     cfg = CrawlConfig.load(
         args.config,
         max_steps=args.max_steps,
@@ -288,10 +306,19 @@ def cmd_crawl(args) -> int:
         cfg.measure_load = (
             False  # load timing reads Android's frame counters; iOS has no equivalent wired yet
         )
+    device_run = None
+    if args.device:
+        device_run = devices.start(args.device)
+        if isinstance(device_run, int):
+            return device_run
+        cleanup.callback(device_run.close)
+        args.serial = device_run.serial
     setup = (_setup_ios if ios else _setup_android)(args, cfg)
     if isinstance(setup, int):
         return setup
     d, app, package, launch = setup
+    if device_run:
+        device_run.prepare(d, args.orientation)
 
     if cfg.uses_account():
         acct = accounts.load_or_create(package, cfg.account_email)
@@ -322,6 +349,11 @@ def cmd_crawl(args) -> int:
         "device": d.info(),
         "config": cfg.to_dict(),
     }
+    if device_run:
+        run["device"]["profile"] = args.device
+        # The plain phone crawl is the baseline the other sizes are compared with, so it carries no condition.
+        if args.device != "phone" or args.orientation:
+            run["condition"] = devices.condition(args.device, run["device"], args.orientation)
     amap = AppMap(run)
     amap.save(run_dir / "map.json")
     update_index(runs_root)
@@ -511,6 +543,12 @@ def register(sub) -> None:
         default="android",
         help="android (default) or ios (simulator)",
     )
+    s.add_argument(
+        "--device",
+        choices=devices.profiles(),
+        help="crawl on the emulator of a device profile, booting it if needed (Android; see `doctor`)",
+    )
+    s.add_argument("--orientation", choices=devices.ORIENTATIONS, help="rotate the --device emulator first")
     s.add_argument("--activity", help="launch activity (default: the app's launcher activity)")
     s.add_argument("--serial", help="device serial, or simulator UDID (default: the only connected device)")
     s.add_argument("--config", help="appscreenmap.toml with budgets, input values, blocked actions")

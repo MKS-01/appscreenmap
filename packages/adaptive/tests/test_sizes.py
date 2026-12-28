@@ -150,3 +150,9 @@ def test_letterboxing_reads_the_app_window_not_the_content(tmp_path):
     hit = found[("letterboxed", "tablet-landscape")]
     assert hit["items"] == ["Scanner: app window 700×800 dp on a 1280×800 dp display"]
     assert check(_canvas(screens)) == {}  # without the canvas folder the check is skipped
+
+
+def test_a_device_run_that_is_not_merged_yet_is_checked_at_its_own_size():
+    screen = _screen("s001", "Profile", [_el("input", "email", [40, 300, 2520, 400])], condition=None)
+    data = {"run": {"condition": TABLET}, "screens": [screen]}
+    assert list(check(data)) == [("stretched-controls", "tablet-landscape")]

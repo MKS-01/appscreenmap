@@ -1,0 +1,21 @@
+{
+ "checked": "2026-12-29",
+ "profiles": {
+  "phone": {
+   "label": "Phone",
+   "android": {"hardware": ["medium_phone", "pixel_10_pro", "pixel_10", "pixel_9_pro", "pixel_9", "pixel_8a", "pixel_8"]}
+  },
+  "foldable": {
+   "label": "Foldable",
+   "android": {"hardware": ["pixel_10_pro_fold", "pixel_9_pro_fold", "pixel_fold"]}
+  },
+  "tablet": {
+   "label": "Tablet",
+   "android": {"hardware": ["medium_tablet", "pixel_tablet"]}
+  },
+  "desktop": {
+   "label": "Desktop",
+   "android": {"hardware": ["desktop_medium", "desktop_large", "desktop_small", "resizable"]}
+  }
+ }
+}
