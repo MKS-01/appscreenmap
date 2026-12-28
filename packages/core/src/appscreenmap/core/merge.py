@@ -16,6 +16,7 @@ import shutil
 from pathlib import Path
 
 from . import notes as notes_doc
+from .match import match
 from .model import SCHEMA_VERSION, write_json_atomic
 
 STAMP_RE = re.compile(r"-\d{8}-\d{6}$")
@@ -85,6 +86,8 @@ def merge_runs(run_dirs: list[Path], out_dir: Path, name: str, labels: list[str]
                 "playbook": m["run"].get("playbook"),
                 "network": m["run"].get("network"),
                 "logs": m["run"].get("logs"),
+                "condition": m["run"].get("condition"),
+                "device": m["run"].get("device") if m["run"].get("condition") else None,
             }
         ]
         if m["run"].get("source") == "scan" and not m["screens"]:
@@ -112,6 +115,8 @@ def merge_runs(run_dirs: list[Path], out_dir: Path, name: str, labels: list[str]
                 ),
             }
             row.update(id=new, scenario=_scenario(s, sc_map), first_step=first)
+            if not row.get("condition") and len(parts) == 1 and parts[0].get("condition"):
+                row["condition"] = parts[0]["condition"]["id"]  # a device run's screens carry its condition
             rows.append(row)
             for f in sorted((d / "screens").glob(f"{old}[.-]*")):
                 shutil.copy2(f, out_dir / "screens" / (new + f.name[len(old) :]))
@@ -145,7 +150,7 @@ def merge_runs(run_dirs: list[Path], out_dir: Path, name: str, labels: list[str]
                     "screens": [r["id"] for r in mine],
                     "entry": [r["id"] for r in mine if r.get("origin") == "launch"],
                     "playbook": part.get("playbook"),
-                    **{k: part[k] for k in ("network", "logs") if part.get(k)},
+                    **{k: part[k] for k in ("network", "logs", "condition", "device") if part.get(k)},
                 }
             )
         # run.steps too: a run that ends on same-screen steps has capture rows past its last transition.
@@ -156,7 +161,12 @@ def merge_runs(run_dirs: list[Path], out_dir: Path, name: str, labels: list[str]
         t["id"] = f"t{n}"
 
     base = maps[-1]["run"]
-    run = {k: v for k, v in base.items() if k not in ("playbook", "network", "logs")}  # per scenario instead
+    run = {
+        k: v for k, v in base.items() if k not in ("playbook", "network", "logs", "condition")
+    }  # per scenario
+    # A device run merged last must not turn the canvas into that device.
+    if own := [r["run"] for r in maps if not r["run"].get("condition") and r["run"].get("device")]:
+        run["device"] = own[-1]["device"]
     run.update(
         id=name,
         status="done",
@@ -195,12 +205,26 @@ def merge_runs(run_dirs: list[Path], out_dir: Path, name: str, labels: list[str]
             "elements": statuses,
         },
     }
+    if matches := match_conditions(app_screens):
+        data["matches"] = matches
     write_json_atomic(out_dir / "map.json", data)
     _carry_notes(run_dirs, idmaps, out_dir)
     _carry_titles(run_dirs, idmaps, out_dir)
     _carry_captures(run_dirs, idmaps, sc_maps, offsets, out_dir)
     _carry_audits(run_dirs, out_dir)
     return data
+
+
+def match_conditions(screens: list[dict]) -> dict:
+    """Pair the screens of each device condition with the canvas's own (no condition: the phone crawl).
+    {base id: {condition id: {"screen", "score", "by": "auto"}}}; manual pairs in notes.json win over these."""
+    base = [s for s in screens if not s.get("condition")]
+    conds = sorted({s["condition"] for s in screens if s.get("condition")})
+    out: dict[str, dict] = {}
+    for c in conds:
+        for a, (b, sc) in match(base, [s for s in screens if s.get("condition") == c])["pairs"].items():
+            out.setdefault(a, {})[c] = {"screen": b, "score": sc, "by": "auto"}
+    return out
 
 
 def _carry_audits(run_dirs: list[Path], out_dir: Path) -> None:
