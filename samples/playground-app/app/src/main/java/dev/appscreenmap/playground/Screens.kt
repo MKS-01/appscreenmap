@@ -66,6 +66,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -511,7 +512,9 @@ fun HelpScreen(nav: Nav) {
 
 @Composable
 fun FeedbackScreen(nav: Nav) {
-    var message by remember { mutableStateOf("") }
+    // ADAPTIVE BUG (Config_Changes): v1 keeps the message in `remember`, so rotating or folding (which recreates the
+    // activity) loses what was typed; v2 uses rememberSaveable.
+    var message by if (V2) rememberSaveable { mutableStateOf("") } else remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var sent by remember { mutableStateOf(false) }
     Column {

@@ -265,3 +265,48 @@ def test_a_crawl_with_no_screens_still_counts_as_a_scenario(tmp_path):
     out.mkdir()
     data = merge_runs([good, crashed], out, "m", ["Good", "Crashed"])
     assert [sc["label"] for sc in data["run"]["scenarios"]] == ["Good", "Crashed"]
+
+
+def test_a_device_run_carries_its_condition_and_matches_the_phone_screens(tmp_path):
+    phone = make_run(tmp_path, "phone-20261028-010000", ["Welcome", "Sign up"], "2026-10-28T01:00:00")
+    tablet = make_run(tmp_path, "tablet-20261028-020000", ["Welcome", "Sign up"], "2026-10-28T02:00:00")
+    m = json.loads((tablet / "map.json").read_text())
+    cond = {"id": "tablet-landscape", "profile": "tablet", "width_dp": 1280, "height_dp": 800,
+            "window_class": "expanded", "orientation": "landscape"}  # fmt: skip
+    m["run"]["condition"] = cond
+    m["run"]["device"] = {"name": "Medium Tablet", "avd": "Medium_Tablet"}
+    for s, words in zip(
+        m["screens"], (["T:welcome", "S:View|logo"], ["T:sign up", "S:View|email"]), strict=True
+    ):
+        s["tokens"] = words
+    (tablet / "map.json").write_text(json.dumps(m))
+    p = json.loads((phone / "map.json").read_text())
+    for s, words in zip(
+        p["screens"], (["T:welcome", "S:View|logo"], ["T:sign up", "S:View|email"]), strict=True
+    ):
+        s["tokens"] = words
+    p["run"]["device"] = {"name": "Phone"}
+    (phone / "map.json").write_text(json.dumps(p))
+
+    out = tmp_path / "canvas"
+    out.mkdir()
+    data = merge_runs([phone, tablet], out, "canvas-1", ["Phone", "Tablet · 1280×800 dp"])
+    assert [s.get("condition") for s in data["screens"]] == [
+        None,
+        None,
+        "tablet-landscape",
+        "tablet-landscape",
+    ]
+    assert "condition" not in data["run"] and data["run"]["device"] == {"name": "Phone"}
+    sc = data["run"]["scenarios"][1]
+    assert sc["condition"] == cond and sc["device"]["avd"] == "Medium_Tablet"
+    assert "condition" not in data["run"]["scenarios"][0]
+    assert data["matches"]["s001"]["tablet-landscape"]["screen"] == "s003"
+    assert data["matches"]["s002"]["tablet-landscape"] == {"screen": "s004", "score": 1.0, "by": "auto"}
+
+
+def test_no_matches_without_device_conditions(tmp_path):
+    a = make_run(tmp_path, "a-20261028-010000", ["Welcome"], "2026-10-28T01:00:00")
+    out = tmp_path / "c"
+    out.mkdir()
+    assert "matches" not in merge_runs([a], out, "c-1")

@@ -22,7 +22,8 @@
             </intent-filter>
         </activity>
 
-        <!-- A11Y BUG (WCAG 1.3.4 Orientation): locked to portrait. Detected from the manifest. -->
+        <!-- A11Y BUG (WCAG 1.3.4 Orientation) and ADAPTIVE BUG (Config_Changes): locked to portrait, letterboxed
+             on tablets and foldables; Android 17 ignores the lock on large screens. Detected from the manifest. -->
         <activity
             android:name=".ScannerActivity"
             android:exported="false"

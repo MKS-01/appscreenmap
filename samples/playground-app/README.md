@@ -37,7 +37,19 @@ resource ids (`testTagsAsResourceId`), so selectors and Maestro flows use stable
 | Terms of use | Profile | **WebView** pattern (local HTML) |
 | Developer options | Profile | Depth 2: **crash button** (crash + logcat captured, app relaunched), **Open scanner**, **Network check** |
 | Network check | Developer → Network check | `crawl --network`: calls `api.playground.test` (HTTPS), `cdn.playground.test` over plain `http://` (**SECURITY BUG** `cleartext-observed`, allowed by `res/xml/network_security_config.xml`) and the third-party `events.tracker.test`. `.test` hosts never resolve, so nothing leaves the device; the screen's text never changes with or without a proxy |
-| Scanner | Developer → Open scanner | A **second activity** (activity coverage), locked to portrait (**1.3.4**, from the manifest) |
+| Scanner | Developer → Open scanner | A **second activity** (activity coverage), locked to portrait (**1.3.4**, from the manifest; also **ADAPTIVE BUG** `Config_Changes`: letterboxed on large screens, Android 17 ignores the lock) |
+
+## Large screens (`adaptive`; `crawl --device` is planned)
+
+Every screen keeps its content within 640 dp, centred, except the deliberate bugs (`ADAPTIVE BUG (<official id>)`):
+
+| Bug (v1) | Official id | v2 |
+|---|---|---|
+| Bottom bar kept at every width (the four tabs) | `Responsive_adaptive_layouts` | Navigation rail from 600 dp |
+| Home feed stretched to the full window: one column at expanded | `Responsive_adaptive_layouts` | Within 640 dp |
+| Account settings form stretched to the full window | `UI_Secondary_Elements` | Within 640 dp |
+| Feedback message kept in `remember`: lost on rotate or fold | `Config_Changes` | `rememberSaveable` |
+| Scanner locked to portrait (manifest) | `Config_Changes` | unchanged (also the 1.3.4 demo) |
 
 ## v1 → v2 changes (for `appscreenmap diff`, `perf`, `a11y`)
 

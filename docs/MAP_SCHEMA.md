@@ -267,6 +267,12 @@ replay works on a canvas) rows are concatenated with a `scenario` id (any `scree
 `run.network` / `run.logs` summary moves to its scenario entry (`run.scenarios[].network`, `.logs`); a canvas has no
 run-level `network` or `logs`. Tool output (`audits/`, `build/`) is kept; on the same file, the later source wins.
 
+**Device conditions** (read by `merge`; no command writes `run.condition` yet). A run on a device profile has
+`run.condition` (`id`, `profile`, `width_dp`, `height_dp`, `window_class`, `orientation`, `posture`). On a canvas it
+moves to the scenario (`run.scenarios[].condition` and `.device`) and to each of its screens (`screen.condition`, the
+id); `run.device` stays the device of the runs without a condition. `matches` pairs those screens with each
+condition's: `{ "<screen id>": { "<condition id>": { "screen", "score": 0.0–1.0, "by": "auto" } } }`.
+
 **Screens added by hand.** `appscreenmap add-screen <canvas> --image <png> --title "…" [--from <screen> --via "<label>"]
 [--scenario <id>] [--hierarchy <xml>]` (or `POST /api/runs/<canvas>/screens`, multipart) files a screen a crawl missed:
 the image goes to `screens/<id>.png` (+ thumb), the row gets `source: "manual"`, and with a parent one transition is
